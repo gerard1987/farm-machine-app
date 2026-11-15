@@ -1,0 +1,48 @@
+
+services:
+  app:
+    build:
+      context: ./docker/php
+    container_name: farm_machine_app
+    working_dir: /var/www/html
+    volumes:
+      - ./src:/var/www/html
+    depends_on:
+      - db
+    networks:
+      - farm_machine_app_network
+
+  nginx:
+    image: nginx:alpine
+    container_name: farm_machine_app_nginx
+    ports:
+      - "8080:80"
+    volumes:
+      - ./src:/var/www/html
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - app
+    networks:
+      - farm_machine_app_network
+
+  db:
+    image: mysql:8.4
+    container_name: farm_machine_app_db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: farm_machine_app
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_USER: ${DB_USERNAME}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - farm_machine_app_network
+
+networks:
+  farm_machine_app_network:
+
+volumes:
+  mysql_data:
