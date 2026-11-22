@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-labelledby="title">
+  <title id="title">Gehakt</title>
+  <rect width="400" height="400" fill="#f6e3df"/>
+  <circle cx="200" cy="175" r="150" fill="#ffffff" opacity="0.45"/>
+  <path d="M85 225 C90 140 150 105 200 105 C250 105 310 140 315 225Z" fill="#b5483d"/>
+  <g fill="#e08a7f">
+    <circle cx="140" cy="190" r="7"/><circle cx="175" cy="160" r="6"/><circle cx="210" cy="140" r="7"/>
+    <circle cx="245" cy="170" r="6"/><circle cx="270" cy="200" r="7"/><circle cx="200" cy="195" r="6"/>
+    <circle cx="160" cy="210" r="5"/><circle cx="235" cy="210" r="5"/><circle cx="215" cy="170" r="5"/>
+  </g>
+  <text x="200" y="345" font-family="Arial, Helvetica, sans-serif" font-size="32" font-weight="700" fill="#357a28" text-anchor="middle">Gehakt</text>
+</svg>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-labelledby="title">
+  <title id="title">Ribeye</title>
+  <rect width="400" height="400" fill="#f6e3df"/>
+  <circle cx="200" cy="175" r="150" fill="#ffffff" opacity="0.45"/>
+  <path d="M105 165 C100 105 185 88 250 102 C320 118 318 205 262 232 C205 258 110 235 105 165Z" fill="#b5443a" stroke="#f4e3d7" stroke-width="14"/>
+  <path d="M150 150 q30 -22 62 0 M168 192 q32 -16 60 6 M230 140 q20 -8 38 4" stroke="#e39a90" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <text x="200" y="345" font-family="Arial, Helvetica, sans-serif" font-size="32" font-weight="700" fill="#357a28" text-anchor="middle">Ribeye</text>
+</svg>

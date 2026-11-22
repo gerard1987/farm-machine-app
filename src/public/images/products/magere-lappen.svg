@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-labelledby="title">
+  <title id="title">Magere lappen</title>
+  <rect width="400" height="400" fill="#f6e3df"/>
+  <circle cx="200" cy="175" r="150" fill="#ffffff" opacity="0.45"/>
+  <path d="M95 200 C95 160 160 145 215 152 C265 158 280 190 255 212 C230 232 100 240 95 200Z" fill="#b84a3f" stroke="#f4e3d7" stroke-width="9"/>
+  <path d="M150 165 C150 125 215 110 270 117 C320 123 335 155 310 177 C285 197 155 205 150 165Z" fill="#c95b50" stroke="#f4e3d7" stroke-width="9"/>
+  <path d="M195 150 q25 -12 50 0" stroke="#eba69c" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <text x="200" y="345" font-family="Arial, Helvetica, sans-serif" font-size="32" font-weight="700" fill="#357a28" text-anchor="middle">Magere lappen</text>
+</svg>

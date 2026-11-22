@@ -2,8 +2,11 @@
 
 namespace App\View\Components\FarmMachine;
 
+use App\Models\ProductBox;
+use App\Models\ProductType;
 use Closure;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Collection;
 use Illuminate\View\Component;
 
 class ProductBoxes extends Component
@@ -13,16 +16,22 @@ class ProductBoxes extends Component
     /**
      * Create a new component instance.
      *
-     * @param  array<int, array{number: int, product: array{name: string, price: float}|null}>  $boxes
+     * @param  Collection<int, ProductBox>  $boxes  Product boxes with their product loaded.
      * @param  array<string, string>  $boxConfig  Configuration passed on to every product box.
+     * @param  Collection<int, ProductType>  $productTypes  When given, every box shows a dropdown to choose its product type.
+     * @param  string|null  $productTypeUrl  URL the product type dropdowns are submitted to.
+     * @param  string|null  $emptyBoxUrl  When given, filled boxes show a button that takes their product out.
      */
     public function __construct(
-        public array $boxes = [],
+        public Collection $boxes = new Collection,
         public int $boxesPerRow = 4,
         public ?int $selectedBoxNumber = null,
         public string $title = 'Product vakken',
         public array $boxConfig = [],
         public bool $isSelectable = true,
+        public Collection $productTypes = new Collection,
+        public ?string $productTypeUrl = null,
+        public ?string $emptyBoxUrl = null,
     ) {}
 
     /**

@@ -3,6 +3,7 @@
 namespace App\View\Components\FarmMachine;
 
 use App\Enums\PaymentStatus;
+use App\Models\ProductBox;
 use Closure;
 use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;
@@ -10,29 +11,27 @@ use Illuminate\View\Component;
 class PaymentPanel extends Component
 {
     /**
-     * @var array{title: string, action: string|null, method: string, currency: string, payLabel: string, openLabel: string, closeLabel: string}
+     * @var array{title: string, currency: string, payAction: string, takeOutAction: string, payLabel: string, takeOutLabel: string}
      */
     public array $settings;
 
     /**
      * Create a new component instance.
      *
-     * @param  array<string, string|null>  $config
-     * @param  array{number: int, product: array{name: string, price: float}|null}|null  $selectedBox
+     * @param  array<string, string>  $config
      */
     public function __construct(
         array $config = [],
-        public ?array $selectedBox = null,
+        public ?ProductBox $selectedBox = null,
         public PaymentStatus $paymentStatus = PaymentStatus::Open,
     ) {
         $this->settings = array_merge([
             'title' => 'Bedieningspaneel',
-            'action' => null,
-            'method' => 'GET',
             'currency' => '€',
+            'payAction' => route('farm-machine.pay'),
+            'takeOutAction' => route('farm-machine.take-out'),
             'payLabel' => 'Betalen',
-            'openLabel' => 'Vak openen',
-            'closeLabel' => 'Vak sluiten',
+            'takeOutLabel' => 'Product uitnemen',
         ], $config);
     }
 
@@ -41,7 +40,7 @@ class PaymentPanel extends Component
      */
     public function hasSelectedProduct(): bool
     {
-        return $this->selectedBox !== null && $this->selectedBox['product'] !== null;
+        return $this->selectedBox?->product !== null;
     }
 
     /**
@@ -54,12 +53,12 @@ class PaymentPanel extends Component
         }
 
         if (! $this->hasSelectedProduct()) {
-            return 'Vak '.$this->selectedBox['number'].' is leeg';
+            return 'Vak '.$this->selectedBox->order.' is leeg';
         }
 
-        $product = $this->selectedBox['product'];
+        $product = $this->selectedBox->product;
 
-        return $product['name'].' - '.$this->settings['currency'].' '.number_format($product['price'], 2, ',', '.');
+        return $product->name.' - '.$product->formattedPrice($this->settings['currency']);
     }
 
     /**
@@ -71,9 +70,9 @@ class PaymentPanel extends Component
     }
 
     /**
-     * Determine if the open box button can be used.
+     * Determine if the paid product can be taken out of the box.
      */
-    public function canOpenBox(): bool
+    public function canTakeOut(): bool
     {
         return $this->hasSelectedProduct() && $this->paymentStatus === PaymentStatus::Received;
     }

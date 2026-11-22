@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-labelledby="title">
+  <title id="title">Kogelbiefstuk</title>
+  <rect width="400" height="400" fill="#f6e3df"/>
+  <circle cx="200" cy="175" r="150" fill="#ffffff" opacity="0.45"/>
+  <path d="M110 175 C105 120 180 100 245 112 C312 126 310 200 258 222 C205 244 115 230 110 175Z" fill="#8f3027"/>
+  <path d="M110 160 C105 105 180 85 245 97 C312 111 310 185 258 207 C205 229 115 215 110 160Z" fill="#c2564b" stroke="#f4e3d7" stroke-width="10"/>
+  <path d="M160 150 q28 -18 56 0 M185 185 q26 -12 50 4" stroke="#e8a59b" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <text x="200" y="345" font-family="Arial, Helvetica, sans-serif" font-size="32" font-weight="700" fill="#357a28" text-anchor="middle">Kogelbiefstuk</text>
+</svg>

@@ -8,11 +8,16 @@
             class="mt-8"
             :boxes="$boxes"
             :boxes-per-row="4"
-            :selected-box-number="$selectedBox['number'] ?? null"
+            :selected-box-number="$selectedBox?->order"
+            :payment-panel-url="route('farm-machine.payment-panel')"
         >
             <x-slot:payment-panel>
-                <x-farm-machine.payment-panel :selected-box="$selectedBox" />
+                <x-farm-machine.payment-panel :selected-box="$selectedBox" :payment-status="$paymentStatus" />
             </x-slot:payment-panel>
+
+            <x-slot:shopping-cart>
+                <x-farm-machine.shopping-cart :products="$shoppingCartProducts" />
+            </x-slot:shopping-cart>
         </x-farm-machine>
     </section>
 </x-layouts.app>

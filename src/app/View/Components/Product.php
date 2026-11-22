@@ -2,6 +2,7 @@
 
 namespace App\View\Components;
 
+use App\Models\Product as ProductModel;
 use Closure;
 use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;
@@ -16,11 +17,10 @@ class Product extends Component
     /**
      * Create a new component instance.
      *
-     * @param  array{name: string, price: float, unit: string}  $product
      * @param  array<string, string>  $config
      */
     public function __construct(
-        public array $product,
+        public ProductModel $product,
         public ?string $href = null,
         array $config = [],
     ) {
@@ -34,7 +34,7 @@ class Product extends Component
      */
     public function formattedPrice(): string
     {
-        return $this->settings['currency'].' '.number_format($this->product['price'], 2, ',', '.');
+        return $this->product->formattedPrice($this->settings['currency']);
     }
 
     /**

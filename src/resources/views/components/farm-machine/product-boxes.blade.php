@@ -4,10 +4,14 @@
     <div class="mt-6 grid gap-4 {{ $gridClasses() }}">
         @foreach ($boxes as $box)
             <x-farm-machine.product-box
-                :number="$box['number']"
-                :product="$box['product']"
-                :is-selected="$box['number'] === $selectedBoxNumber"
-                :href="$selectUrl($box['number'])"
+                :number="$box->order"
+                :product="$box->product"
+                :is-selected="$box->order === $selectedBoxNumber"
+                :href="$selectUrl($box->order)"
+                :product-type-id="$box->product_type_id"
+                :product-types="$productTypes"
+                :product-type-url="$productTypeUrl"
+                :empty-box-url="$emptyBoxUrl"
                 :config="$boxConfig"
             />
         @endforeach

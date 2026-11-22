@@ -6,13 +6,11 @@
         <h2 class="text-center text-3xl font-bold text-foreground-dark">Producten</h2>
 
         <div class="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-            @foreach (range(1, 12) as $productNumber)
-                <article class="flex flex-col gap-2">
-                    <div class="aspect-square rounded-md border border-accent bg-background-light"></div>
-                    <h3 class="text-sm font-medium">Product {{ $productNumber }}</h3>
-                    <p class="text-xs text-foreground-dark">€ 0,00</p>
-                </article>
-            @endforeach
+            @forelse ($products as $product)
+                <x-product :product="$product" />
+            @empty
+                <p class="col-span-full text-center text-sm text-text/60">Er zijn nog geen producten.</p>
+            @endforelse
         </div>
 
         <div class="mt-10 flex justify-center">

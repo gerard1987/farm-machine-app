@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-labelledby="title">
+  <title id="title">Kaas</title>
+  <rect width="400" height="400" fill="#fbf0c9"/>
+  <circle cx="200" cy="175" r="150" fill="#ffffff" opacity="0.45"/>
+  <path d="M90 230 L90 160 L310 110 L310 230 Z" fill="#f2c230"/>
+  <path d="M90 160 L310 110 L330 125 L110 175 Z" fill="#f7d96a"/>
+  <path d="M310 110 L330 125 L330 245 L310 230 Z" fill="#d9a817"/>
+  <g fill="#d9a817"><circle cx="150" cy="200" r="14"/><circle cx="210" cy="180" r="10"/><circle cx="260" cy="205" r="16"/><circle cx="285" cy="160" r="8"/></g>
+  <text x="200" y="345" font-family="Arial, Helvetica, sans-serif" font-size="32" font-weight="700" fill="#357a28" text-anchor="middle">Kaas</text>
+</svg>

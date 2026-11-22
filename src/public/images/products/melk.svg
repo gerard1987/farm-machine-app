@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-labelledby="title">
+  <title id="title">Melk</title>
+  <rect width="400" height="400" fill="#e6f0f6"/>
+  <circle cx="200" cy="175" r="150" fill="#ffffff" opacity="0.45"/>
+  <path d="M170 80 h60 v30 l25 35 v120 a15 15 0 0 1 -15 15 h-80 a15 15 0 0 1 -15 -15 v-120 l25 -35z" fill="#ffffff" stroke="#9db7c9" stroke-width="5"/>
+  <rect x="168" y="68" width="64" height="22" rx="6" fill="#357a28"/>
+  <rect x="152" y="175" width="96" height="55" rx="8" fill="#357a28"/>
+  <text x="200" y="210" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" fill="#ffffff" text-anchor="middle">MELK</text>
+  <text x="200" y="345" font-family="Arial, Helvetica, sans-serif" font-size="32" font-weight="700" fill="#357a28" text-anchor="middle">Melk</text>
+</svg>

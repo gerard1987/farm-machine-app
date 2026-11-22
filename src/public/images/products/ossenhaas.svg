@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-labelledby="title">
+  <title id="title">Ossenhaas</title>
+  <rect width="400" height="400" fill="#f6e3df"/>
+  <circle cx="200" cy="175" r="150" fill="#ffffff" opacity="0.45"/>
+  <path d="M80 185 C90 135 170 125 250 135 C305 142 330 165 322 185 C314 210 270 222 210 220 C140 218 75 222 80 185Z" fill="#9e342b"/>
+  <path d="M120 175 q40 -20 90 -8 q40 8 80 0" stroke="#d27064" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <text x="200" y="345" font-family="Arial, Helvetica, sans-serif" font-size="32" font-weight="700" fill="#357a28" text-anchor="middle">Ossenhaas</text>
+</svg>

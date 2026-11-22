@@ -2,40 +2,210 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\PaymentStatus;
+use App\Models\FarmMachine;
+use App\Models\Product;
+use App\Models\ProductBox;
+use App\Models\Stock;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class FarmMachineController extends Controller
 {
     /**
-     * Show the farm machine with its product boxes.
+     * Session key holding the payment status per product box id.
      */
-    public function __invoke(Request $request): View
+    private const PAYMENTS_SESSION_KEY = 'farm_machine.payments';
+
+    /**
+     * Session key holding the ids of the stock items in the shopping cart.
+     */
+    private const SHOPPING_CART_SESSION_KEY = 'farm_machine.shopping_cart';
+
+    /**
+     * Show the farm machine with its product boxes, payment panel and shopping cart.
+     */
+    public function show(Request $request): View
     {
-        $boxes = $this->boxes();
+        $boxes = $this->farmMachine()->productBoxes()->with('product')->orderBy('order')->get();
+        $selectedBox = $boxes->firstWhere('order', $request->integer('vak'));
 
         return view('farm-machine', [
             'boxes' => $boxes,
-            'selectedBox' => collect($boxes)->firstWhere('number', $request->integer('vak')),
+            'selectedBox' => $selectedBox,
+            'paymentStatus' => $this->paymentStatus($request, $selectedBox),
+            'shoppingCartProducts' => $this->shoppingCartProducts($request),
         ]);
     }
 
     /**
-     * Get the placeholder boxes of the farm machine until products are stored in the database.
-     *
-     * @return array<int, array{number: int, product: array{name: string, price: float}|null}>
+     * Render only the payment panel for the selected box, so the page can update it asynchronously.
      */
-    private function boxes(): array
+    public function paymentPanel(Request $request): View
     {
-        return [
-            ['number' => 1, 'product' => ['name' => 'Eieren (6 stuks)', 'price' => 2.50]],
-            ['number' => 2, 'product' => null],
-            ['number' => 3, 'product' => null],
-            ['number' => 4, 'product' => ['name' => 'Boerenkaas', 'price' => 7.95]],
-            ['number' => 5, 'product' => null],
-            ['number' => 6, 'product' => ['name' => 'Aardappelen (2 kg)', 'price' => 3.00]],
-            ['number' => 7, 'product' => ['name' => 'Verse melk (1 L)', 'price' => 1.75]],
-            ['number' => 8, 'product' => null],
-        ];
+        $selectedBox = $this->findProductBox($request->integer('vak'));
+
+        return view('farm-machine.payment-panel', [
+            'selectedBox' => $selectedBox,
+            'paymentStatus' => $this->paymentStatus($request, $selectedBox),
+        ]);
+    }
+
+    /**
+     * Pay for the product in the selected box.
+     *
+     * The payment is simulated: it is received immediately and remembered in the session.
+     */
+    public function pay(Request $request): JsonResponse|RedirectResponse
+    {
+        $productBox = $this->validatedFilledProductBox($request);
+
+        if ($this->paymentStatus($request, $productBox) !== PaymentStatus::Open) {
+            throw ValidationException::withMessages(['vak' => 'Het product in dit vak is al betaald.']);
+        }
+
+        $request->session()->put($this->paymentSessionKey($productBox), PaymentStatus::Received->value);
+
+        return $this->checkoutResponse($request, $productBox);
+    }
+
+    /**
+     * Take the paid product out of the selected box, mark its stock item as sold and put it in the shopping cart.
+     */
+    public function takeOut(Request $request): JsonResponse|RedirectResponse
+    {
+        $productBox = $this->validatedFilledProductBox($request);
+
+        if ($this->paymentStatus($request, $productBox) !== PaymentStatus::Received) {
+            throw ValidationException::withMessages(['vak' => 'Betaal eerst voordat je het product uitneemt.']);
+        }
+
+        $stock = $productBox->stock;
+
+        $isTakenOut = DB::transaction(function () use ($productBox, $stock): bool {
+            $isRemovedFromBox = ProductBox::whereKey($productBox->id)
+                ->where('stock_id', $stock->id)
+                ->update(['stock_id' => null]) === 1;
+
+            if ($isRemovedFromBox) {
+                $stock->update(['sold_at' => now()]);
+            }
+
+            return $isRemovedFromBox;
+        });
+
+        if (! $isTakenOut) {
+            throw ValidationException::withMessages(['vak' => 'Het product is al uit dit vak genomen.']);
+        }
+
+        $request->session()->forget($this->paymentSessionKey($productBox));
+        $request->session()->push(self::SHOPPING_CART_SESSION_KEY, $stock->id);
+
+        return $this->checkoutResponse($request, $productBox->refresh()->load('product'));
+    }
+
+    /**
+     * Respond with the updated panel, cart and box for asynchronous requests, or redirect back to the page.
+     */
+    private function checkoutResponse(Request $request, ProductBox $productBox): JsonResponse|RedirectResponse
+    {
+        if (! $request->expectsJson()) {
+            return redirect()->route('farm-machine', ['vak' => $productBox->order]);
+        }
+
+        return response()->json([
+            'boxOrder' => $productBox->order,
+            'paymentPanel' => view('farm-machine.payment-panel', [
+                'selectedBox' => $productBox,
+                'paymentStatus' => $this->paymentStatus($request, $productBox),
+            ])->render(),
+            'shoppingCart' => view('farm-machine.shopping-cart', [
+                'products' => $this->shoppingCartProducts($request),
+            ])->render(),
+            'productBox' => Blade::render(
+                '<x-farm-machine.product-box :number="$number" :product="$product" :href="$href" :is-selected="true" />',
+                [
+                    'number' => $productBox->order,
+                    'product' => $productBox->product,
+                    'href' => route('farm-machine', ['vak' => $productBox->order]),
+                ],
+            ),
+        ]);
+    }
+
+    /**
+     * Get the farm machine shown on the page.
+     */
+    private function farmMachine(): FarmMachine
+    {
+        return FarmMachine::firstOrFail();
+    }
+
+    /**
+     * Find a product box of the farm machine by its order, with its product loaded.
+     */
+    private function findProductBox(int $order): ?ProductBox
+    {
+        return $this->farmMachine()->productBoxes()->with(['stock', 'product'])->where('order', $order)->first();
+    }
+
+    /**
+     * Get the box from the request, which must contain a product.
+     */
+    private function validatedFilledProductBox(Request $request): ProductBox
+    {
+        $validated = $request->validate([
+            'vak' => ['required', 'integer', 'min:1'],
+        ]);
+
+        $productBox = $this->findProductBox((int) $validated['vak']);
+
+        if ($productBox?->product === null) {
+            throw ValidationException::withMessages(['vak' => 'Dit vak bevat geen product.']);
+        }
+
+        return $productBox;
+    }
+
+    /**
+     * Get the payment status of a box for the current client.
+     */
+    private function paymentStatus(Request $request, ?ProductBox $productBox): PaymentStatus
+    {
+        if ($productBox === null) {
+            return PaymentStatus::Open;
+        }
+
+        return PaymentStatus::tryFrom((string) $request->session()->get($this->paymentSessionKey($productBox)))
+            ?? PaymentStatus::Open;
+    }
+
+    /**
+     * Get the session key for the payment status of a box.
+     */
+    private function paymentSessionKey(ProductBox $productBox): string
+    {
+        return self::PAYMENTS_SESSION_KEY.'.'.$productBox->id;
+    }
+
+    /**
+     * Get the products in the shopping cart of the current client, once per stock item taken out.
+     *
+     * @return Collection<int, Product>
+     */
+    private function shoppingCartProducts(Request $request): Collection
+    {
+        return Stock::with('product.productType')
+            ->whereIn('id', $request->session()->get(self::SHOPPING_CART_SESSION_KEY, []))
+            ->orderBy('id')
+            ->get()
+            ->map(fn (Stock $stock): Product => $stock->product)
+            ->toBase();
     }
 }

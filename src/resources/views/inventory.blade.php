@@ -1,41 +1,41 @@
 <x-layouts.app title="Inventaris">
     <x-banner />
 
-    <section class="mx-auto max-w-6xl px-6 py-12">
+    <div data-inventory class="mx-auto max-w-7xl px-6 py-12 aria-busy:cursor-wait">
         <h1 class="text-3xl text-foreground-dark">Inventaris</h1>
+        <p class="mt-2 text-sm text-text/60">Kies per leeg vak een producttype en sleep daarna een product van dat type uit de voorraad naar het vak.</p>
 
-        <div class="mt-6 rounded-md border border-accent bg-background-light p-4">
-            <div class="hidden gap-2 border-b border-accent px-2 pb-2 text-xs font-semibold xl:grid {{ \App\View\Components\InventoryProduct::ROW_COLUMNS }}" aria-hidden="true">
-                <span>Product ID</span>
-                <span>Naam</span>
-                <span>Prijs</span>
-                <span>Type</span>
-                <span>Product vak ID</span>
-                <span>Aangemaakt</span>
-                <span>Aangepast</span>
-                <span></span>
-            </div>
+        <div class="mt-8 flex flex-col gap-8 lg:flex-row lg:items-stretch">
+            <section class="flex flex-col lg:w-1/2" aria-labelledby="stock-heading">
+                <h2 id="stock-heading" class="text-2xl text-foreground-dark">Voorraad</h2>
 
-            <div class="flex flex-col gap-4 xl:gap-0">
-                @foreach ($products as $product)
-                    <x-inventory-product
-                        :product="$product"
+                <div data-stock-list class="mt-4 flex-1 rounded-md border border-accent bg-background-light p-4">
+                    @include('inventory.stock-list', ['stocks' => $stocks])
+                </div>
+            </section>
+
+            <section class="flex flex-col lg:w-1/2" aria-labelledby="farm-machine-heading">
+                <h2 id="farm-machine-heading" class="text-2xl text-foreground-dark">Boerderijautomaat</h2>
+
+                <p data-inventory-message role="status" class="mt-4 hidden rounded-md bg-background-light px-3 py-2 text-sm"></p>
+
+                <div
+                    class="flex flex-1 flex-col"
+                    data-fill-box-url="{{ route('inventory.fill-box') }}"
+                    data-drop-target-classes="ring-4 ring-foreground-dark bg-foreground-dark/10"
+                    data-drop-rejected-classes="ring-4 ring-red-600 bg-red-50"
+                >
+                    <x-farm-machine.product-boxes
+                        class="mt-4 flex-1"
+                        :boxes="$boxes"
+                        :boxes-per-row="3"
+                        :is-selectable="false"
                         :product-types="$productTypes"
-                        :box-numbers="$boxNumbers"
+                        :product-type-url="route('inventory.box-product-type')"
+                        :empty-box-url="route('inventory.empty-box')"
                     />
-                @endforeach
-            </div>
+                </div>
+            </section>
         </div>
-    </section>
-
-    <section class="mx-auto max-w-6xl px-6 pb-16">
-        <h2 class="text-3xl text-foreground-dark">Boerderijautomaat</h2>
-
-        <x-farm-machine.product-boxes
-            class="mt-6 lg:max-w-3xl"
-            :boxes="$boxes"
-            :boxes-per-row="4"
-            :is-selectable="false"
-        />
-    </section>
+    </div>
 </x-layouts.app>

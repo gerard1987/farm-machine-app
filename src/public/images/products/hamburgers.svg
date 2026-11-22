@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-labelledby="title">
+  <title id="title">Hamburgers</title>
+  <rect width="400" height="400" fill="#f6e3df"/>
+  <circle cx="200" cy="175" r="150" fill="#ffffff" opacity="0.45"/>
+  <ellipse cx="155" cy="190" rx="75" ry="38" fill="#7a3b22"/>
+  <ellipse cx="155" cy="180" rx="75" ry="38" fill="#9a4f2f"/>
+  <path d="M110 170 l90 20 M105 185 l85 18 M120 158 l85 18" stroke="#5e2a16" stroke-width="6" stroke-linecap="round"/>
+  <ellipse cx="250" cy="160" rx="75" ry="38" fill="#7a3b22"/>
+  <ellipse cx="250" cy="150" rx="75" ry="38" fill="#a65a37"/>
+  <path d="M205 140 l90 20 M200 155 l85 18 M215 128 l85 18" stroke="#5e2a16" stroke-width="6" stroke-linecap="round"/>
+  <text x="200" y="345" font-family="Arial, Helvetica, sans-serif" font-size="32" font-weight="700" fill="#357a28" text-anchor="middle">Hamburgers</text>
+</svg>
