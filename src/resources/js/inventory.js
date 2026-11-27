@@ -1,6 +1,7 @@
 /**
  * Inventory page interactions:
  * - a stock item dragged onto an empty farm machine box of the same product type is placed in that box;
+ * - a stock item can also be placed in such a box by choosing the box in the dropdown of its row;
  * - the product type of an empty box can be chosen with its dropdown;
  * - the product in a box can be taken out again, which puts it back in storage.
  */
@@ -23,6 +24,7 @@ function initialiseInventory(inventory) {
     const stockList = inventory.querySelector('[data-stock-list]');
     const farmMachine = inventory.querySelector('[data-fill-box-url]');
     const message = inventory.querySelector('[data-inventory-message]');
+    const loadingIcon = inventory.querySelector('template[data-loading-icon]');
 
     if (!stockList || !farmMachine) {
         return;
@@ -90,15 +92,56 @@ function initialiseInventory(inventory) {
     }
 
     /**
+     * Locks or unlocks the stock items and farm machine boxes while a box is being updated.
+     * Locked contents are inert, so they can't be clicked, dragged, focused or changed; the containers
+     * themselves stay hit-testable, so they show the not-allowed cursor styled on the busy inventory.
+     * The elements being updated get a loading icon and are not grayed out like the other elements.
+     *
+     * @param {boolean} isLocked
+     * @param {HTMLElement[]} loadingElements
+     */
+    function setInteractionLocked(isLocked, loadingElements = []) {
+        isBusy = isLocked;
+
+        if (isLocked) {
+            inventory.setAttribute('aria-busy', 'true');
+        } else {
+            inventory.removeAttribute('aria-busy');
+        }
+
+        for (const element of [...stockList.children, ...farmMachine.children]) {
+            element.inert = isLocked;
+        }
+
+        inventory.querySelectorAll('[data-loading-overlay]').forEach((overlay) => overlay.remove());
+        inventory.querySelectorAll('[data-loading]').forEach((element) => delete element.dataset.loading);
+
+        if (isLocked && loadingIcon) {
+            for (const element of loadingElements) {
+                element.dataset.loading = '';
+                element.append(loadingIcon.content.cloneNode(true));
+            }
+        }
+    }
+
+    /**
+     * @param {string|number} stockId
+     * @returns {HTMLElement|null}
+     */
+    function stockItemElement(stockId) {
+        return stockList.querySelector(`[data-stock-item][data-stock-id="${CSS.escape(String(stockId))}"]`);
+    }
+
+    /**
      * Posts to the server and replaces the affected box with the returned markup.
      *
      * @param {string} url
      * @param {object} data
      * @param {HTMLElement} productBox
+     * @param {HTMLElement[]} loadingElements Elements that show a loading icon while the box is updated.
      */
-    async function updateProductBox(url, data, productBox) {
-        isBusy = true;
-        inventory.setAttribute('aria-busy', 'true');
+    async function updateProductBox(url, data, productBox, loadingElements = [productBox]) {
+        setInteractionLocked(true, loadingElements);
 
         try {
             const response = await fetch(url, {
@@ -135,8 +178,7 @@ function initialiseInventory(inventory) {
 
             return false;
         } finally {
-            isBusy = false;
-            inventory.removeAttribute('aria-busy');
+            setInteractionLocked(false);
         }
     }
 
@@ -154,6 +196,39 @@ function initialiseInventory(inventory) {
         event.dataTransfer.setData('text/plain', stockItem.dataset.stockId);
         event.dataTransfer.effectAllowed = 'move';
         stockItem.classList.add('opacity-50');
+    });
+
+    stockList.addEventListener('change', async (event) => {
+        const select = event.target.closest('[data-fill-box-select]');
+        const form = select?.closest('[data-fill-box-form]');
+        const productBox = farmMachine.querySelector(`[data-product-box][data-product-box-id="${CSS.escape(select?.value ?? '')}"]`);
+
+        if (!select || !form || select.value === '') {
+            return;
+        }
+
+        if (!productBox || isBusy) {
+            select.value = '';
+
+            return;
+        }
+
+        const stockId = form.elements.stock_id.value;
+        const isUpdated = await updateProductBox(form.action, {
+            stock_id: Number(stockId),
+            product_box_id: Number(select.value),
+            page: currentPage(),
+        }, productBox, [productBox, stockItemElement(stockId)].filter(Boolean));
+
+        if (!isUpdated) {
+            select.value = '';
+        }
+    });
+
+    stockList.addEventListener('submit', (event) => {
+        if (event.target.closest('[data-fill-box-form]')) {
+            event.preventDefault();
+        }
     });
 
     stockList.addEventListener('dragend', (event) => {
@@ -192,11 +267,13 @@ function initialiseInventory(inventory) {
 
         event.preventDefault();
         clearDropClasses(productBox);
+        const stockId = event.dataTransfer.getData(STOCK_ID_TYPE);
+
         updateProductBox(fillBoxUrl, {
-            stock_id: Number(event.dataTransfer.getData(STOCK_ID_TYPE)),
-            vak: Number(productBox.dataset.boxOrder),
+            stock_id: Number(stockId),
+            product_box_id: Number(productBox.dataset.productBoxId),
             page: currentPage(),
-        }, productBox);
+        }, productBox, [productBox, stockItemElement(stockId)].filter(Boolean));
     });
 
     farmMachine.addEventListener('change', async (event) => {
@@ -210,8 +287,9 @@ function initialiseInventory(inventory) {
 
         const previousValue = select.querySelector('option[selected]')?.value ?? '';
         const isUpdated = await updateProductBox(form.action, {
-            vak: Number(productBox.dataset.boxOrder),
+            product_box_id: Number(productBox.dataset.productBoxId),
             product_type_id: select.value === '' ? null : Number(select.value),
+            page: currentPage(),
         }, productBox);
 
         if (!isUpdated) {
@@ -240,7 +318,7 @@ function initialiseInventory(inventory) {
         }
 
         updateProductBox(emptyBoxForm.action, {
-            vak: Number(productBox.dataset.boxOrder),
+            product_box_id: Number(productBox.dataset.productBoxId),
             page: currentPage(),
         }, productBox);
     });

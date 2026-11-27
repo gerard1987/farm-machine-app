@@ -32,7 +32,16 @@
                     </button>
                 </form>
 
-                <div class="aspect-square rounded-md border border-accent bg-background-dark"></div>
+                <div class="aspect-square overflow-hidden rounded-md border border-accent bg-background-dark">
+                    <img
+                        src="{{ asset('images/contact.webp') }}"
+                        alt="Boer Joep met een emmer tussen zijn koeien in de wei"
+                        width="768"
+                        height="577"
+                        class="size-full object-cover"
+                        loading="lazy"
+                    >
+                </div>
             </div>
         </section>
 

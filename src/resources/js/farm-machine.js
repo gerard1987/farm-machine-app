@@ -32,9 +32,9 @@ function initialiseFarmMachine(farmMachine) {
      * Shows the loading icon and disables every other selectable box while the panel loads.
      *
      * @param {boolean} isLoadingPanel
-     * @param {string|null} boxOrder The box that is being loaded.
+     * @param {string|null} productBoxId The box that is being loaded.
      */
-    function setLoading(isLoadingPanel, boxOrder) {
+    function setLoading(isLoadingPanel, productBoxId) {
         isLoading = isLoadingPanel;
 
         if (isLoadingPanel) {
@@ -44,7 +44,7 @@ function initialiseFarmMachine(farmMachine) {
         }
 
         farmMachine.querySelectorAll('a[data-product-box]').forEach((productBox) => {
-            const isDisabled = isLoadingPanel && productBox.dataset.boxOrder !== boxOrder;
+            const isDisabled = isLoadingPanel && productBox.dataset.productBoxId !== productBoxId;
 
             if (isDisabled) {
                 productBox.setAttribute('aria-disabled', 'true');
@@ -57,11 +57,11 @@ function initialiseFarmMachine(farmMachine) {
     }
 
     /**
-     * @param {string|null} boxOrder
+     * @param {string|null} productBoxId
      */
-    function markSelectedProductBox(boxOrder) {
+    function markSelectedProductBox(productBoxId) {
         farmMachine.querySelectorAll('[data-product-box]').forEach((productBox) => {
-            const isSelected = productBox.dataset.boxOrder === boxOrder;
+            const isSelected = productBox.dataset.productBoxId === productBoxId;
             const selectedClasses = splitClassNames(productBox.dataset.selectedClasses);
             const unselectedClasses = splitClassNames(productBox.dataset.unselectedClasses);
 
@@ -77,11 +77,11 @@ function initialiseFarmMachine(farmMachine) {
     }
 
     /**
-     * @param {string|null} boxOrder
+     * @param {string|null} productBoxId
      * @param {string|null} fallbackUrl Page to navigate to when the panel cannot be loaded.
      * @param {boolean} shouldAddHistoryEntry
      */
-    async function selectProductBox(boxOrder, fallbackUrl, shouldAddHistoryEntry) {
+    async function selectProductBox(productBoxId, fallbackUrl, shouldAddHistoryEntry) {
         pendingRequest?.abort();
 
         const request = new AbortController();
@@ -90,12 +90,12 @@ function initialiseFarmMachine(farmMachine) {
 
         const requestUrl = new URL(paymentPanelUrl, window.location.origin);
 
-        if (boxOrder) {
-            requestUrl.searchParams.set('vak', boxOrder);
+        if (productBoxId) {
+            requestUrl.searchParams.set('product_box_id', productBoxId);
         }
 
-        markSelectedProductBox(boxOrder);
-        setLoading(true, boxOrder);
+        markSelectedProductBox(productBoxId);
+        setLoading(true, productBoxId);
 
         try {
             const response = await fetch(requestUrl, {
@@ -110,7 +110,7 @@ function initialiseFarmMachine(farmMachine) {
             paymentPanelContent.innerHTML = await response.text();
 
             if (shouldAddHistoryEntry && fallbackUrl) {
-                window.history.pushState({ boxOrder }, '', fallbackUrl);
+                window.history.pushState({ productBoxId }, '', fallbackUrl);
             }
         } catch (error) {
             if (error.name === 'AbortError') {
@@ -131,11 +131,11 @@ function initialiseFarmMachine(farmMachine) {
     /**
      * Replaces a product box with its freshly rendered version.
      *
-     * @param {string} boxOrder
+     * @param {string} productBoxId
      * @param {string} productBoxHtml
      */
-    function replaceProductBox(boxOrder, productBoxHtml) {
-        const productBox = farmMachine.querySelector(`[data-product-box][data-box-order="${boxOrder}"]`);
+    function replaceProductBox(productBoxId, productBoxHtml) {
+        const productBox = farmMachine.querySelector(`[data-product-box][data-product-box-id="${productBoxId}"]`);
 
         productBox?.closest('[data-product-box-wrapper]')?.replaceWith(
             document.createRange().createContextualFragment(productBoxHtml),
@@ -150,9 +150,9 @@ function initialiseFarmMachine(farmMachine) {
      * @param {string} actionUrl
      */
     async function submitPaymentPanelAction(form, actionUrl) {
-        const boxOrder = String(new FormData(form).get('vak') ?? '');
+        const productBoxId = String(new FormData(form).get('product_box_id') ?? '');
 
-        setLoading(true, boxOrder);
+        setLoading(true, productBoxId);
 
         try {
             const response = await fetch(actionUrl, {
@@ -166,7 +166,7 @@ function initialiseFarmMachine(farmMachine) {
             }
 
             const result = await response.json();
-            const resultBoxOrder = String(result.boxOrder);
+            const resultProductBoxId = String(result.productBoxId);
 
             paymentPanelContent.innerHTML = result.paymentPanel;
 
@@ -174,8 +174,8 @@ function initialiseFarmMachine(farmMachine) {
                 shoppingCart.innerHTML = result.shoppingCart;
             }
 
-            replaceProductBox(resultBoxOrder, result.productBox);
-            markSelectedProductBox(resultBoxOrder);
+            replaceProductBox(resultProductBoxId, result.productBox);
+            markSelectedProductBox(resultProductBoxId);
             setLoading(false, null);
         } catch {
             form.action = actionUrl;
@@ -213,13 +213,13 @@ function initialiseFarmMachine(farmMachine) {
             return;
         }
 
-        selectProductBox(productBox.dataset.boxOrder, productBox.href, true);
+        selectProductBox(productBox.dataset.productBoxId, productBox.href, true);
     });
 
     window.addEventListener('popstate', () => {
-        const boxOrder = new URL(window.location.href).searchParams.get('vak');
+        const productBoxId = new URL(window.location.href).searchParams.get('product_box_id');
 
-        selectProductBox(boxOrder, window.location.href, false);
+        selectProductBox(productBoxId, window.location.href, false);
     });
 }
 

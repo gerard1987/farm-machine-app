@@ -5,9 +5,10 @@
         @foreach ($boxes as $box)
             <x-farm-machine.product-box
                 :number="$box->order"
+                :product-box-id="$box->id"
                 :product="$box->product"
-                :is-selected="$box->order === $selectedBoxNumber"
-                :href="$selectUrl($box->order)"
+                :is-selected="$box->id === $selectedProductBoxId"
+                :href="$selectUrl($box->id)"
                 :product-type-id="$box->product_type_id"
                 :product-types="$productTypes"
                 :product-type-url="$productTypeUrl"

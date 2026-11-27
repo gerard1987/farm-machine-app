@@ -1,6 +1,4 @@
 <x-layouts.app title="Producten">
-    <x-banner />
-
     <section class="mx-auto max-w-6xl px-6 py-12">
         <h1 class="text-3xl text-foreground-dark">Producten</h1>
 

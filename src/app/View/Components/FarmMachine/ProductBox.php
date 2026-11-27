@@ -30,6 +30,7 @@ class ProductBox extends Component
      */
     public function __construct(
         public int $number,
+        public ?int $productBoxId = null,
         public ?Product $product = null,
         public bool $isSelected = false,
         public ?string $href = null,

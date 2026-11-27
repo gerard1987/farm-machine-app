@@ -25,7 +25,7 @@ class ProductBoxes extends Component
     public function __construct(
         public Collection $boxes = new Collection,
         public int $boxesPerRow = 4,
-        public ?int $selectedBoxNumber = null,
+        public ?int $selectedProductBoxId = null,
         public string $title = 'Product vakken',
         public array $boxConfig = [],
         public bool $isSelectable = true,
@@ -65,13 +65,13 @@ class ProductBoxes extends Component
     /**
      * Get the URL that selects the given box on the current page, or null when boxes are not selectable.
      */
-    public function selectUrl(int $boxNumber): ?string
+    public function selectUrl(int $productBoxId): ?string
     {
         if (! $this->isSelectable) {
             return null;
         }
 
-        return request()->fullUrlWithQuery(['vak' => $boxNumber]);
+        return request()->fullUrlWithQuery(['product_box_id' => $productBoxId]);
     }
 
     /**

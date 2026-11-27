@@ -14,6 +14,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -28,7 +29,7 @@ class InventoryController extends Controller
     public function index(Request $request): View
     {
         return view('inventory', [
-            'stocks' => $this->stockPage($request->integer('page', 1)),
+            ...$this->stockListData($request->integer('page', 1)),
             'boxes' => $this->farmMachine()->productBoxes()->with('product')->orderBy('order')->get(),
             'productTypes' => $this->productTypes(),
         ]);
@@ -40,11 +41,12 @@ class InventoryController extends Controller
     public function updateBoxProductType(Request $request): JsonResponse|RedirectResponse
     {
         $validated = $request->validate([
-            'vak' => ['required', 'integer', 'min:1'],
+            'product_box_id' => ['required', 'integer', 'min:1'],
             'product_type_id' => ['nullable', 'integer', Rule::exists(ProductType::class, 'id')],
+            'page' => ['nullable', 'integer', 'min:1'],
         ]);
 
-        $productBox = $this->findProductBox((int) $validated['vak']);
+        $productBox = $this->findProductBox((int) $validated['product_box_id']);
 
         if ($productBox->stock_id !== null) {
             throw ValidationException::withMessages([
@@ -61,6 +63,7 @@ class InventoryController extends Controller
             $productBox->productType === null
                 ? 'Vak '.$productBox->order.' heeft geen producttype meer.'
                 : 'Vak '.$productBox->order.' is voor '.$productBox->productType->name.'.',
+            (int) ($validated['page'] ?? 1),
         );
     }
 
@@ -71,11 +74,11 @@ class InventoryController extends Controller
     {
         $validated = $request->validate([
             'stock_id' => ['required', 'integer'],
-            'vak' => ['required', 'integer', 'min:1'],
+            'product_box_id' => ['required', 'integer', 'min:1'],
             'page' => ['nullable', 'integer', 'min:1'],
         ]);
 
-        $productBox = $this->findProductBox((int) $validated['vak']);
+        $productBox = $this->findProductBox((int) $validated['product_box_id']);
         $stock = Stock::with('product.productType')->find($validated['stock_id']);
 
         if ($stock === null || ! $stock->isInStorage()) {
@@ -83,11 +86,11 @@ class InventoryController extends Controller
         }
 
         if ($productBox->stock_id !== null) {
-            throw ValidationException::withMessages(['vak' => 'Vak '.$productBox->order.' is al gevuld.']);
+            throw ValidationException::withMessages(['product_box_id' => 'Vak '.$productBox->order.' is al gevuld.']);
         }
 
         if ($productBox->productType === null) {
-            throw ValidationException::withMessages(['vak' => 'Kies eerst een producttype voor vak '.$productBox->order.'.']);
+            throw ValidationException::withMessages(['product_box_id' => 'Kies eerst een producttype voor vak '.$productBox->order.'.']);
         }
 
         if ($productBox->product_type_id !== $stock->product->product_type_id) {
@@ -106,7 +109,7 @@ class InventoryController extends Controller
         }
 
         if (! $isBoxFilled) {
-            throw ValidationException::withMessages(['vak' => 'Vak '.$productBox->order.' is al gevuld.']);
+            throw ValidationException::withMessages(['product_box_id' => 'Vak '.$productBox->order.' is al gevuld.']);
         }
 
         $page = (int) ($validated['page'] ?? 1);
@@ -115,7 +118,6 @@ class InventoryController extends Controller
             $request,
             $productBox->refresh(),
             $stock->product->name.' is in vak '.$productBox->order.' gelegd.',
-            ['stockList' => view('inventory.stock-list', ['stocks' => $this->stockPage($page)])->render()],
             $page,
         );
     }
@@ -126,11 +128,11 @@ class InventoryController extends Controller
     public function emptyBox(Request $request): JsonResponse|RedirectResponse
     {
         $validated = $request->validate([
-            'vak' => ['required', 'integer', 'min:1'],
+            'product_box_id' => ['required', 'integer', 'min:1'],
             'page' => ['nullable', 'integer', 'min:1'],
         ]);
 
-        $productBox = $this->findProductBox((int) $validated['vak']);
+        $productBox = $this->findProductBox((int) $validated['product_box_id']);
         $stock = $productBox->stock()->with('product')->first();
 
         $isEmptied = $stock !== null && ProductBox::whereKey($productBox->id)
@@ -138,7 +140,7 @@ class InventoryController extends Controller
             ->update(['stock_id' => null]) === 1;
 
         if (! $isEmptied) {
-            throw ValidationException::withMessages(['vak' => 'Vak '.$productBox->order.' is al leeg.']);
+            throw ValidationException::withMessages(['product_box_id' => 'Vak '.$productBox->order.' is al leeg.']);
         }
 
         $page = (int) ($validated['page'] ?? 1);
@@ -147,21 +149,19 @@ class InventoryController extends Controller
             $request,
             $productBox->refresh(),
             $stock->product->name.' is uit vak '.$productBox->order.' gehaald en terug op voorraad.',
-            ['stockList' => view('inventory.stock-list', ['stocks' => $this->stockPage($page)])->render()],
             $page,
         );
     }
 
     /**
-     * Respond with the re-rendered box for asynchronous requests, or redirect back to the inventory page.
+     * Respond with the re-rendered box and stock list for asynchronous requests, or redirect back to the inventory page.
      *
-     * @param  array<string, string>  $extraData
+     * The stock list is re-rendered as well, because a change to a box changes which boxes a stock item can be put in.
      */
     private function productBoxResponse(
         Request $request,
         ProductBox $productBox,
         string $message,
-        array $extraData = [],
         int $page = 1,
     ): JsonResponse|RedirectResponse {
         if (! $request->expectsJson()) {
@@ -171,10 +171,10 @@ class InventoryController extends Controller
         $productBox->load('product');
 
         return response()->json([
-            'boxOrder' => $productBox->order,
+            'productBoxId' => $productBox->id,
             'message' => $message,
             'productBox' => Blade::render(
-                '<x-farm-machine.product-box :number="$productBox->order" :product="$productBox->product" :product-type-id="$productBox->product_type_id" :product-types="$productTypes" :product-type-url="$productTypeUrl" :empty-box-url="$emptyBoxUrl" />',
+                '<x-farm-machine.product-box :number="$productBox->order" :product-box-id="$productBox->id" :product="$productBox->product" :product-type-id="$productBox->product_type_id" :product-types="$productTypes" :product-type-url="$productTypeUrl" :empty-box-url="$emptyBoxUrl" />',
                 [
                     'productBox' => $productBox,
                     'productTypes' => $this->productTypes(),
@@ -182,8 +182,36 @@ class InventoryController extends Controller
                     'emptyBoxUrl' => route('inventory.empty-box'),
                 ],
             ),
-            ...$extraData,
+            'stockList' => view('inventory.stock-list', $this->stockListData($page))->render(),
         ]);
+    }
+
+    /**
+     * Get the data the stock list view needs: a page of the stock and the empty boxes a stock item can be put in.
+     *
+     * @return array{stocks: LengthAwarePaginator<int, Stock>, emptyBoxesByProductType: SupportCollection<int, Collection<int, ProductBox>>}
+     */
+    private function stockListData(int $page): array
+    {
+        return [
+            'stocks' => $this->stockPage($page),
+            'emptyBoxesByProductType' => $this->emptyBoxesByProductType(),
+        ];
+    }
+
+    /**
+     * Get the empty farm machine boxes that have a product type, grouped by that product type id.
+     *
+     * @return SupportCollection<int, Collection<int, ProductBox>>
+     */
+    private function emptyBoxesByProductType(): SupportCollection
+    {
+        return $this->farmMachine()->productBoxes()
+            ->whereNull('stock_id')
+            ->whereNotNull('product_type_id')
+            ->orderBy('order')
+            ->get()
+            ->groupBy('product_type_id');
     }
 
     /**
@@ -219,14 +247,14 @@ class InventoryController extends Controller
     }
 
     /**
-     * Find a box of the farm machine by its order.
+     * Find a box of the farm machine by its id.
      */
-    private function findProductBox(int $order): ProductBox
+    private function findProductBox(int $productBoxId): ProductBox
     {
-        $productBox = $this->farmMachine()->productBoxes()->with('productType')->where('order', $order)->first();
+        $productBox = $this->farmMachine()->productBoxes()->with('productType')->whereKey($productBoxId)->first();
 
         if ($productBox === null) {
-            throw ValidationException::withMessages(['vak' => 'Dit vak bestaat niet.']);
+            throw ValidationException::withMessages(['product_box_id' => 'Dit vak bestaat niet.']);
         }
 
         return $productBox;

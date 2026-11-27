@@ -20,7 +20,7 @@ class FarmMachine extends Component
     public function __construct(
         public Collection $boxes = new Collection,
         public int $boxesPerRow = 4,
-        public ?int $selectedBoxNumber = null,
+        public ?int $selectedProductBoxId = null,
         public string $title = 'Product vakken',
         public array $boxConfig = [],
         public ?string $paymentPanelUrl = null,

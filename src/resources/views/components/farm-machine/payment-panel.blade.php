@@ -11,7 +11,7 @@
 
     <h2 class="text-2xl text-foreground-dark">{{ $settings['title'] }}</h2>
 
-    <input type="hidden" name="vak" value="{{ $selectedBox?->order }}">
+    <input type="hidden" name="product_box_id" value="{{ $selectedBox?->id }}">
 
     <div class="flex flex-col gap-1">
         <span class="text-xs">Geselecteerd product vak nummer {{ $selectedBox?->order }}</span>
@@ -27,7 +27,7 @@
         </output>
     </div>
 
-    @error('vak')
+    @error('product_box_id')
         <p class="rounded-md bg-red-50 px-3 py-2 text-xs text-red-700" role="alert">{{ $message }}</p>
     @enderror
 

@@ -34,7 +34,7 @@ class FarmMachineController extends Controller
     public function show(Request $request): View
     {
         $boxes = $this->farmMachine()->productBoxes()->with('product')->orderBy('order')->get();
-        $selectedBox = $boxes->firstWhere('order', $request->integer('vak'));
+        $selectedBox = $boxes->firstWhere('id', $request->integer('product_box_id'));
 
         return view('farm-machine', [
             'boxes' => $boxes,
@@ -49,7 +49,7 @@ class FarmMachineController extends Controller
      */
     public function paymentPanel(Request $request): View
     {
-        $selectedBox = $this->findProductBox($request->integer('vak'));
+        $selectedBox = $this->findProductBox($request->integer('product_box_id'));
 
         return view('farm-machine.payment-panel', [
             'selectedBox' => $selectedBox,
@@ -67,7 +67,7 @@ class FarmMachineController extends Controller
         $productBox = $this->validatedFilledProductBox($request);
 
         if ($this->paymentStatus($request, $productBox) !== PaymentStatus::Open) {
-            throw ValidationException::withMessages(['vak' => 'Het product in dit vak is al betaald.']);
+            throw ValidationException::withMessages(['product_box_id' => 'Het product in dit vak is al betaald.']);
         }
 
         $request->session()->put($this->paymentSessionKey($productBox), PaymentStatus::Received->value);
@@ -83,7 +83,7 @@ class FarmMachineController extends Controller
         $productBox = $this->validatedFilledProductBox($request);
 
         if ($this->paymentStatus($request, $productBox) !== PaymentStatus::Received) {
-            throw ValidationException::withMessages(['vak' => 'Betaal eerst voordat je het product uitneemt.']);
+            throw ValidationException::withMessages(['product_box_id' => 'Betaal eerst voordat je het product uitneemt.']);
         }
 
         $stock = $productBox->stock;
@@ -101,7 +101,7 @@ class FarmMachineController extends Controller
         });
 
         if (! $isTakenOut) {
-            throw ValidationException::withMessages(['vak' => 'Het product is al uit dit vak genomen.']);
+            throw ValidationException::withMessages(['product_box_id' => 'Het product is al uit dit vak genomen.']);
         }
 
         $request->session()->forget($this->paymentSessionKey($productBox));
@@ -116,11 +116,11 @@ class FarmMachineController extends Controller
     private function checkoutResponse(Request $request, ProductBox $productBox): JsonResponse|RedirectResponse
     {
         if (! $request->expectsJson()) {
-            return redirect()->route('farm-machine', ['vak' => $productBox->order]);
+            return redirect()->route('farm-machine', ['product_box_id' => $productBox->id]);
         }
 
         return response()->json([
-            'boxOrder' => $productBox->order,
+            'productBoxId' => $productBox->id,
             'paymentPanel' => view('farm-machine.payment-panel', [
                 'selectedBox' => $productBox,
                 'paymentStatus' => $this->paymentStatus($request, $productBox),
@@ -129,11 +129,12 @@ class FarmMachineController extends Controller
                 'products' => $this->shoppingCartProducts($request),
             ])->render(),
             'productBox' => Blade::render(
-                '<x-farm-machine.product-box :number="$number" :product="$product" :href="$href" :is-selected="true" />',
+                '<x-farm-machine.product-box :number="$number" :product-box-id="$productBoxId" :product="$product" :href="$href" :is-selected="true" />',
                 [
                     'number' => $productBox->order,
+                    'productBoxId' => $productBox->id,
                     'product' => $productBox->product,
-                    'href' => route('farm-machine', ['vak' => $productBox->order]),
+                    'href' => route('farm-machine', ['product_box_id' => $productBox->id]),
                 ],
             ),
         ]);
@@ -148,11 +149,11 @@ class FarmMachineController extends Controller
     }
 
     /**
-     * Find a product box of the farm machine by its order, with its product loaded.
+     * Find a product box of the farm machine by its id, with its product loaded.
      */
-    private function findProductBox(int $order): ?ProductBox
+    private function findProductBox(int $productBoxId): ?ProductBox
     {
-        return $this->farmMachine()->productBoxes()->with(['stock', 'product'])->where('order', $order)->first();
+        return $this->farmMachine()->productBoxes()->with(['stock', 'product'])->whereKey($productBoxId)->first();
     }
 
     /**
@@ -161,13 +162,13 @@ class FarmMachineController extends Controller
     private function validatedFilledProductBox(Request $request): ProductBox
     {
         $validated = $request->validate([
-            'vak' => ['required', 'integer', 'min:1'],
+            'product_box_id' => ['required', 'integer', 'min:1'],
         ]);
 
-        $productBox = $this->findProductBox((int) $validated['vak']);
+        $productBox = $this->findProductBox((int) $validated['product_box_id']);
 
         if ($productBox?->product === null) {
-            throw ValidationException::withMessages(['vak' => 'Dit vak bevat geen product.']);
+            throw ValidationException::withMessages(['product_box_id' => 'Dit vak bevat geen product.']);
         }
 
         return $productBox;

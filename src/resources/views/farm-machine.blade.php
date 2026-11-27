@@ -1,6 +1,4 @@
 <x-layouts.app title="Boerderijautomaat">
-    <x-banner />
-
     <section class="mx-auto max-w-6xl px-6 py-12">
         <h1 class="text-3xl text-foreground-dark">Boerderijautomaat</h1>
 
@@ -8,7 +6,7 @@
             class="mt-8"
             :boxes="$boxes"
             :boxes-per-row="4"
-            :selected-box-number="$selectedBox?->order"
+            :selected-product-box-id="$selectedBox?->id"
             :payment-panel-url="route('farm-machine.payment-panel')"
         >
             <x-slot:payment-panel>

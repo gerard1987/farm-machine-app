@@ -7,13 +7,14 @@
     <{{ $tag }}
         @if ($isLink) href="{{ $href }}" @endif
         data-product-box
-        data-box-order="{{ $number }}"
+        data-product-box-id="{{ $productBoxId }}"
         data-is-filled="{{ $isFilled() ? 'true' : 'false' }}"
         data-product-type-id="{{ $productTypeId }}"
         data-selected-classes="{{ $selectedClasses() }}"
         data-unselected-classes="{{ $unselectedClasses() }}"
         {{ $attributes->class([
-            'flex h-full min-h-40 flex-col items-center justify-center gap-1 rounded-md border p-3 text-center text-sm',
+            'relative flex h-full min-h-40 flex-col items-center justify-center gap-1 rounded-md border p-3 text-center text-sm',
+            'group-aria-busy/inventory:not-data-loading:opacity-50 group-aria-busy/inventory:not-data-loading:grayscale',
             'bg-background-light' => $isFilled(),
             'transition hover:border-foreground-dark aria-disabled:pointer-events-none aria-disabled:opacity-50' => $isLink,
             $selectedClasses() => $isSelected,
@@ -42,7 +43,7 @@
         @if ($canBeEmptied())
             <form method="POST" action="{{ $emptyBoxUrl }}" data-empty-box-form class="mt-1 w-full">
                 @csrf
-                <input type="hidden" name="vak" value="{{ $number }}">
+                <input type="hidden" name="product_box_id" value="{{ $productBoxId }}">
                 <input type="hidden" name="page" value="{{ request()->integer('page', 1) }}">
                 <button type="submit" class="w-full rounded-md border border-text px-2 py-1 text-xs hover:border-red-700 hover:text-red-700">
                     Uit vak halen
@@ -53,7 +54,7 @@
         @if ($hasProductTypeChoice())
             <form method="POST" action="{{ $productTypeUrl }}" data-product-type-form class="mt-2 flex w-full flex-col gap-1 text-text">
                 @csrf
-                <input type="hidden" name="vak" value="{{ $number }}">
+                <input type="hidden" name="product_box_id" value="{{ $productBoxId }}">
                 <label for="product-box-{{ $number }}-product-type" class="sr-only">Producttype voor {{ $settings['boxLabel'] }} {{ $number }}</label>
                 <select
                     id="product-box-{{ $number }}-product-type"

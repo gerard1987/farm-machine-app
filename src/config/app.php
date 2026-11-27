@@ -13,7 +13,7 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'Farm machine app'),
+    'name' => env('APP_NAME', 'Boer Joep'),
 
     /*
     |--------------------------------------------------------------------------

@@ -6,7 +6,7 @@
     <x-farm-machine.product-boxes
         :boxes="$boxes"
         :boxes-per-row="$boxesPerRow"
-        :selected-box-number="$selectedBoxNumber"
+        :selected-product-box-id="$selectedProductBoxId"
         :title="$title"
         :box-config="$boxConfig"
     />

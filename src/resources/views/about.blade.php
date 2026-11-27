@@ -4,7 +4,15 @@
             <h1 class="text-3xl font-bold text-foreground-dark">Over ons</h1>
             <p class="mt-1 text-sm">Maak kennis met ons bedrijf</p>
 
-            <div class="mt-8 aspect-[3/1] rounded-md border border-accent bg-background-dark"></div>
+            <div class="mt-8 aspect-[3/1] overflow-hidden rounded-md border border-accent bg-background-dark">
+                <img
+                    src="{{ asset('images/boer-joep-met-koetjes-scaled-1-560x600.webp') }}"
+                    alt="Boer Joep tussen zijn koeien in de stal"
+                    width="560"
+                    height="600"
+                    class="size-full object-cover object-[center_30%]"
+                >
+            </div>
         </section>
 
         <section class="mx-auto max-w-4xl px-6 pb-16 text-center">
