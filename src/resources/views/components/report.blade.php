@@ -39,25 +39,31 @@
                     @foreach ($columns as $column)
                         <th
                             scope="col"
-                            aria-sort="none"
-                            data-sort-type="{{ $column['type'] }}"
-                            @class(['group/sort px-4 py-3 whitespace-nowrap', 'text-right' => $isNumeric($column)])
+                            @if ($column['isSortable'])
+                                aria-sort="none"
+                                data-sort-type="{{ $column['type'] }}"
+                            @endif
+                            @class(['group/sort px-4 py-3 whitespace-nowrap', 'text-right' => $isNumeric($column) || $column['type'] === 'actions'])
                         >
-                            <button
-                                type="button"
-                                data-report-sort
-                                @class([
-                                    'inline-flex items-center gap-1.5 rounded uppercase hover:text-foreground-dark focus-visible:ring-2 focus-visible:ring-foreground-dark/40 focus-visible:outline-none',
-                                    'group-aria-[sort=ascending]/sort:text-foreground-dark group-aria-[sort=descending]/sort:text-foreground-dark',
-                                    'flex-row-reverse' => $isNumeric($column),
-                                ])
-                            >
-                                {{ $column['label'] }}
-                                <svg class="size-3.5 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                                    <path class="opacity-30 group-aria-[sort=ascending]/sort:opacity-100 group-aria-[sort=descending]/sort:opacity-0" d="M10 3 5.5 8.5h9L10 3Z" />
-                                    <path class="opacity-30 group-aria-[sort=descending]/sort:opacity-100 group-aria-[sort=ascending]/sort:opacity-0" d="M10 17l4.5-5.5h-9L10 17Z" />
-                                </svg>
-                            </button>
+                            @if ($column['isSortable'])
+                                <button
+                                    type="button"
+                                    data-report-sort
+                                    @class([
+                                        'inline-flex items-center gap-1.5 rounded uppercase hover:text-foreground-dark focus-visible:ring-2 focus-visible:ring-foreground-dark/40 focus-visible:outline-none',
+                                        'group-aria-[sort=ascending]/sort:text-foreground-dark group-aria-[sort=descending]/sort:text-foreground-dark',
+                                        'flex-row-reverse' => $isNumeric($column),
+                                    ])
+                                >
+                                    {{ $column['label'] }}
+                                    <svg class="size-3.5 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                        <path class="opacity-30 group-aria-[sort=ascending]/sort:opacity-100 group-aria-[sort=descending]/sort:opacity-0" d="M10 3 5.5 8.5h9L10 3Z" />
+                                        <path class="opacity-30 group-aria-[sort=descending]/sort:opacity-100 group-aria-[sort=ascending]/sort:opacity-0" d="M10 17l4.5-5.5h-9L10 17Z" />
+                                    </svg>
+                                </button>
+                            @else
+                                <span class="sr-only">{{ $column['label'] }}</span>
+                            @endif
                         </th>
                     @endforeach
                 </tr>
@@ -67,10 +73,26 @@
                 @foreach ($rows as $row)
                     <tr data-report-row class="transition-colors hover:bg-background-dark">
                         @foreach ($columns as $column)
-                            <td
-                                data-sort-value="{{ $sortValue($row, $column) }}"
-                                @class(['px-4 py-2.5', 'text-right tabular-nums whitespace-nowrap' => $isNumeric($column), 'whitespace-nowrap tabular-nums' => $column['type'] === 'date'])
-                            >{{ $displayValue($row, $column) }}</td>
+                            @if ($column['type'] === 'actions')
+                                <td data-report-search-exclude class="px-4 py-2.5 text-right whitespace-nowrap">
+                                    <span class="inline-flex gap-3">
+                                        @foreach ($actions($row, $column) as $action)
+                                            <a href="{{ $action['url'] }}" class="text-xs font-semibold text-foreground-dark hover:underline">{{ $action['label'] }}</a>
+                                        @endforeach
+                                    </span>
+                                </td>
+                            @else
+                                <td
+                                    data-sort-value="{{ $sortValue($row, $column) }}"
+                                    @class(['px-4 py-2.5', 'text-right tabular-nums whitespace-nowrap' => $isNumeric($column), 'whitespace-nowrap tabular-nums' => $column['type'] === 'date'])
+                                >
+                                    @if ($linkUrl($row, $column))
+                                        <a href="{{ $linkUrl($row, $column) }}" class="font-medium text-foreground-dark hover:underline">{{ $displayValue($row, $column) }}</a>
+                                    @else
+                                        {{ $displayValue($row, $column) }}
+                                    @endif
+                                </td>
+                            @endif
                         @endforeach
                     </tr>
                 @endforeach

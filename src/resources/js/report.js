@@ -52,7 +52,12 @@ function initialiseReport(report) {
     const rows = [...body.querySelectorAll('[data-report-row]')].map((element, originalIndex) => ({
         element,
         originalIndex,
-        searchText: normaliseText(element.textContent ?? ''),
+        searchText: normaliseText(
+            [...element.cells]
+                .filter((cell) => !cell.hasAttribute('data-report-search-exclude'))
+                .map((cell) => cell.textContent?.trim() ?? '')
+                .join(' '),
+        ),
     }));
 
     if (rows.length === 0) {
@@ -60,11 +65,12 @@ function initialiseReport(report) {
     }
 
     /**
-     * @param {number} columnIndex
+     * @param {HTMLTableCellElement} sortHeader
      * @param {'ascending'|'descending'} direction
      */
-    function sortRows(columnIndex, direction) {
-        const sortType = headers[columnIndex].dataset.sortType;
+    function sortRows(sortHeader, direction) {
+        const columnIndex = sortHeader.cellIndex;
+        const sortType = sortHeader.dataset.sortType;
         const directionFactor = direction === 'ascending' ? 1 : -1;
         const sortValue = (row) => row.element.cells[columnIndex]?.dataset.sortValue ?? '';
 
@@ -82,8 +88,8 @@ function initialiseReport(report) {
         });
 
         body.prepend(...rows.map((row) => row.element));
-        headers.forEach((header, index) => {
-            header.setAttribute('aria-sort', index === columnIndex ? direction : 'none');
+        headers.forEach((header) => {
+            header.setAttribute('aria-sort', header === sortHeader ? direction : 'none');
         });
     }
 
@@ -114,9 +120,9 @@ function initialiseReport(report) {
         }
     }
 
-    headers.forEach((header, columnIndex) => {
+    headers.forEach((header) => {
         header.querySelector('[data-report-sort]')?.addEventListener('click', () => {
-            sortRows(columnIndex, header.getAttribute('aria-sort') === 'ascending' ? 'descending' : 'ascending');
+            sortRows(header, header.getAttribute('aria-sort') === 'ascending' ? 'descending' : 'ascending');
         });
     });
 

@@ -8,6 +8,7 @@
     ];
 
     $managementLinks = [
+        ['href' => route('management.products.index'), 'label' => 'Products', 'active' => request()->routeIs('management.products.*')],
         ['href' => route('inventory'), 'label' => 'Inventory', 'active' => request()->routeIs('inventory*')],
         ['href' => route('reports'), 'label' => 'Rapports', 'active' => request()->routeIs('reports*')],
     ];

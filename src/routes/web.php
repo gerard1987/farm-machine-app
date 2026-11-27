@@ -6,6 +6,7 @@ use App\Http\Controllers\FarmMachineController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\ProductManagementController;
 use App\Http\Controllers\ReportController;
 use Illuminate\Support\Facades\Route;
 
@@ -21,6 +22,13 @@ Route::get('/beheer/inventaris', [InventoryController::class, 'index'])->name('i
 Route::post('/beheer/inventaris/vak-vullen', [InventoryController::class, 'fillBox'])->name('inventory.fill-box');
 Route::post('/beheer/inventaris/vak-type', [InventoryController::class, 'updateBoxProductType'])->name('inventory.box-product-type');
 Route::post('/beheer/inventaris/vak-legen', [InventoryController::class, 'emptyBox'])->name('inventory.empty-box');
+Route::get('/beheer/producten', [ProductManagementController::class, 'index'])->name('management.products.index');
+Route::get('/beheer/producten/nieuw', [ProductManagementController::class, 'create'])->name('management.products.create');
+Route::post('/beheer/producten', [ProductManagementController::class, 'store'])->name('management.products.store');
+Route::get('/beheer/producten/{product}', [ProductManagementController::class, 'show'])->whereNumber('product')->name('management.products.show');
+Route::get('/beheer/producten/{product}/bewerken', [ProductManagementController::class, 'edit'])->whereNumber('product')->name('management.products.edit');
+Route::put('/beheer/producten/{product}', [ProductManagementController::class, 'update'])->whereNumber('product')->name('management.products.update');
+Route::delete('/beheer/producten/{product}', [ProductManagementController::class, 'destroy'])->whereNumber('product')->name('management.products.destroy');
 Route::get('/beheer/rapporten', [ReportController::class, 'index'])->name('reports');
 Route::get('/beheer/rapporten/producten', [ReportController::class, 'products'])->name('reports.products');
 Route::get('/beheer/rapporten/verkopen', [ReportController::class, 'sales'])->name('reports.sales');

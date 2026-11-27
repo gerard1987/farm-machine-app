@@ -12,9 +12,9 @@ use InvalidArgumentException;
 class Report extends Component
 {
     /**
-     * Column types the report can format and sort.
+     * Column types the report can show. Actions columns hold links per row and can't be sorted or searched.
      */
-    public const COLUMN_TYPES = ['text', 'number', 'currency', 'date'];
+    public const COLUMN_TYPES = ['text', 'number', 'currency', 'date', 'actions'];
 
     /**
      * Shown in a cell that has no value.
@@ -24,7 +24,7 @@ class Report extends Component
     public string $id;
 
     /**
-     * @var list<array{key: string, label: string, type: string}>
+     * @var list<array{key: string, label: string, type: string, isSortable: bool, linkKey?: string}>
      */
     public array $columns;
 
@@ -37,8 +37,8 @@ class Report extends Component
      * Create a new component instance.
      *
      * @param  string  $title  Title of the report, also used as the table caption.
-     * @param  list<array{key: string, label: string, type?: string}>  $columns  Columns in display order; the type defaults to text.
-     * @param  iterable<array<string, mixed>>  $rows  Rows keyed by column key.
+     * @param  list<array{key: string, label: string, type?: string, linkKey?: string}>  $columns  Columns in display order; the type defaults to text, and a link key makes the cell link to the url in that key of the row.
+     * @param  iterable<array<string, mixed>>  $rows  Rows keyed by column key; an actions cell holds a list of ['label' => ..., 'url' => ...].
      * @param  string|null  $description  Short explanation shown under the title.
      * @param  string  $emptyMessage  Shown when the report has no rows.
      * @param  string|null  $id  Unique id of the report on the page; defaults to one based on the title.
@@ -61,6 +61,8 @@ class Report extends Component
                 throw new InvalidArgumentException('Unknown report column type ['.$column['type'].'].');
             }
 
+            $column['isSortable'] = $column['type'] !== 'actions';
+
             return $column;
         }, $columns);
         $this->rows = collect($rows)->values()->all();
@@ -74,6 +76,29 @@ class Report extends Component
     public function isNumeric(array $column): bool
     {
         return in_array($column['type'], ['number', 'currency'], true);
+    }
+
+    /**
+     * Get the url the cell links to, if the column has a link key and the row has a url for it.
+     *
+     * @param  array<string, mixed>  $row
+     * @param  array{key: string, label: string, type: string, linkKey?: string}  $column
+     */
+    public function linkUrl(array $row, array $column): ?string
+    {
+        return isset($column['linkKey']) ? ($row[$column['linkKey']] ?? null) : null;
+    }
+
+    /**
+     * Get the links of an actions cell.
+     *
+     * @param  array<string, mixed>  $row
+     * @param  array{key: string, label: string, type: string}  $column
+     * @return list<array{label: string, url: string}>
+     */
+    public function actions(array $row, array $column): array
+    {
+        return $column['type'] === 'actions' ? array_values($row[$column['key']] ?? []) : [];
     }
 
     /**
@@ -94,6 +119,7 @@ class Report extends Component
             'number' => rtrim(rtrim(number_format((float) $value, 2, ',', '.'), '0'), ','),
             'currency' => '€ '.number_format((float) $value, 2, ',', '.'),
             'date' => $value instanceof DateTimeInterface ? $value->format('d-m-Y H:i') : (string) $value,
+            'actions' => '',
             default => (string) $value,
         };
     }
@@ -116,6 +142,7 @@ class Report extends Component
         return match ($column['type']) {
             'number', 'currency' => (string) (float) $value,
             'date' => $value instanceof DateTimeInterface ? (string) $value->getTimestamp() : (string) $value,
+            'actions' => '',
             default => (string) $value,
         };
     }
