@@ -9,7 +9,7 @@
 
     $managementLinks = [
         ['href' => route('inventory'), 'label' => 'Inventory', 'active' => request()->routeIs('inventory*')],
-        ['href' => '#', 'label' => 'Rapports', 'active' => false],
+        ['href' => route('reports'), 'label' => 'Rapports', 'active' => request()->routeIs('reports*')],
     ];
 
     $isManagementActive = collect($managementLinks)->contains('active', true);
