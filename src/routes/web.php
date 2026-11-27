@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AboutController;
+use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\FarmMachineController;
 use App\Http\Controllers\HomeController;
@@ -18,19 +19,31 @@ Route::post('/boerderijautomaat/uitnemen', [FarmMachineController::class, 'takeO
 Route::get('/producten', ProductController::class)->name('products');
 Route::get('/over-ons', AboutController::class)->name('about');
 Route::get('/contact', ContactController::class)->name('contact');
-Route::get('/beheer/inventaris', [InventoryController::class, 'index'])->name('inventory');
-Route::post('/beheer/inventaris/vak-vullen', [InventoryController::class, 'fillBox'])->name('inventory.fill-box');
-Route::post('/beheer/inventaris/vak-type', [InventoryController::class, 'updateBoxProductType'])->name('inventory.box-product-type');
-Route::post('/beheer/inventaris/vak-legen', [InventoryController::class, 'emptyBox'])->name('inventory.empty-box');
-Route::get('/beheer/producten', [ProductManagementController::class, 'index'])->name('management.products.index');
-Route::get('/beheer/producten/nieuw', [ProductManagementController::class, 'create'])->name('management.products.create');
-Route::post('/beheer/producten', [ProductManagementController::class, 'store'])->name('management.products.store');
-Route::get('/beheer/producten/{product}', [ProductManagementController::class, 'show'])->whereNumber('product')->name('management.products.show');
-Route::get('/beheer/producten/{product}/bewerken', [ProductManagementController::class, 'edit'])->whereNumber('product')->name('management.products.edit');
-Route::put('/beheer/producten/{product}', [ProductManagementController::class, 'update'])->whereNumber('product')->name('management.products.update');
-Route::delete('/beheer/producten/{product}', [ProductManagementController::class, 'destroy'])->whereNumber('product')->name('management.products.destroy');
-Route::get('/beheer/rapporten', [ReportController::class, 'index'])->name('reports');
-Route::get('/beheer/rapporten/producten', [ReportController::class, 'products'])->name('reports.products');
-Route::get('/beheer/rapporten/verkopen', [ReportController::class, 'sales'])->name('reports.sales');
-Route::get('/beheer/rapporten/voorraad', [ReportController::class, 'stock'])->name('reports.stock');
-Route::get('/beheer/rapporten/vakken', [ReportController::class, 'productBoxes'])->name('reports.product-boxes');
+Route::middleware(['auth', 'can:access-management'])->prefix('beheer')->group(function () {
+    Route::get('/inventaris', [InventoryController::class, 'index'])->name('inventory');
+    Route::post('/inventaris/vak-vullen', [InventoryController::class, 'fillBox'])->name('inventory.fill-box');
+    Route::post('/inventaris/vak-type', [InventoryController::class, 'updateBoxProductType'])->name('inventory.box-product-type');
+    Route::post('/inventaris/vak-legen', [InventoryController::class, 'emptyBox'])->name('inventory.empty-box');
+
+    Route::middleware('can:access-admin')->group(function () {
+        Route::get('/producten', [ProductManagementController::class, 'index'])->name('management.products.index');
+        Route::get('/producten/nieuw', [ProductManagementController::class, 'create'])->name('management.products.create');
+        Route::post('/producten', [ProductManagementController::class, 'store'])->name('management.products.store');
+        Route::get('/producten/{product}', [ProductManagementController::class, 'show'])->whereNumber('product')->name('management.products.show');
+        Route::get('/producten/{product}/bewerken', [ProductManagementController::class, 'edit'])->whereNumber('product')->name('management.products.edit');
+        Route::put('/producten/{product}', [ProductManagementController::class, 'update'])->whereNumber('product')->name('management.products.update');
+        Route::delete('/producten/{product}', [ProductManagementController::class, 'destroy'])->whereNumber('product')->name('management.products.destroy');
+        Route::get('/rapporten', [ReportController::class, 'index'])->name('reports');
+        Route::get('/rapporten/producten', [ReportController::class, 'products'])->name('reports.products');
+        Route::get('/rapporten/verkopen', [ReportController::class, 'sales'])->name('reports.sales');
+        Route::get('/rapporten/voorraad', [ReportController::class, 'stock'])->name('reports.stock');
+        Route::get('/rapporten/vakken', [ReportController::class, 'productBoxes'])->name('reports.product-boxes');
+    });
+});
+
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
+    Route::post('/login', [AuthenticatedSessionController::class, 'store']);
+});
+
+Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->middleware('auth')->name('logout');

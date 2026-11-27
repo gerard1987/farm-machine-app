@@ -7,13 +7,17 @@
         ['route' => 'contact', 'label' => 'Contact'],
     ];
 
-    $managementLinks = [
-        ['href' => route('management.products.index'), 'label' => 'Products', 'active' => request()->routeIs('management.products.*')],
-        ['href' => route('inventory'), 'label' => 'Inventory', 'active' => request()->routeIs('inventory*')],
-        ['href' => route('reports'), 'label' => 'Rapports', 'active' => request()->routeIs('reports*')],
-    ];
+    // Only the management parts the user is allowed to use are shown; see the gates in AppServiceProvider.
+    $managementLinks = collect([
+        ['href' => route('management.products.index'), 'label' => 'Products', 'active' => request()->routeIs('management.products.*'), 'ability' => 'access-admin'],
+        ['href' => route('inventory'), 'label' => 'Inventory', 'active' => request()->routeIs('inventory*'), 'ability' => 'access-management'],
+        ['href' => route('reports'), 'label' => 'Rapports', 'active' => request()->routeIs('reports*'), 'ability' => 'access-admin'],
+    ])->filter(fn (array $managementLink): bool => \Illuminate\Support\Facades\Gate::allows($managementLink['ability']));
 
-    $isManagementActive = collect($managementLinks)->contains('active', true);
+    $isManagementActive = $managementLinks->contains('active', true);
+
+    $authButtonClasses = 'rounded-md border border-foreground-dark px-5 py-1.5 text-xs font-semibold uppercase tracking-wide text-foreground-dark hover:bg-foreground-dark hover:text-background-light';
+    $mobileAuthButtonClasses = 'flex min-h-11 items-center justify-center rounded-md border border-foreground-dark text-xs font-semibold uppercase tracking-wide text-foreground-dark hover:bg-foreground-dark hover:text-background-light';
 @endphp
 
 <x-navbar>
@@ -22,17 +26,30 @@
     @endforeach
 
     <x-slot:actions>
-        <x-nav-dropdown label="Management" :active="$isManagementActive">
-            @foreach ($managementLinks as $managementLink)
-                <x-nav-item :href="$managementLink['href']" :active="$managementLink['active']" mobile>{{ $managementLink['label'] }}</x-nav-item>
-            @endforeach
-        </x-nav-dropdown>
+        @auth
+            @if ($managementLinks->isNotEmpty())
+                <x-nav-dropdown label="Management" :active="$isManagementActive">
+                    @foreach ($managementLinks as $managementLink)
+                        <x-nav-item :href="$managementLink['href']" :active="$managementLink['active']" mobile>{{ $managementLink['label'] }}</x-nav-item>
+                    @endforeach
+                </x-nav-dropdown>
+            @endif
 
-        <li>
-            <a href="#" class="rounded-md border border-foreground-dark px-5 py-1.5 text-xs font-semibold uppercase tracking-wide text-foreground-dark hover:bg-foreground-dark hover:text-background-light">
-                Login
-            </a>
-        </li>
+            <x-profile-dropdown :user="auth()->user()" />
+
+            <li>
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="{{ $authButtonClasses }}">Logout</button>
+                </form>
+            </li>
+        @else
+            <li>
+                <a href="{{ route('login') }}" @if (request()->routeIs('login')) aria-current="page" @endif class="{{ $authButtonClasses }}">
+                    Login
+                </a>
+            </li>
+        @endauth
     </x-slot:actions>
 
     <x-slot:mobile-slot>
@@ -40,16 +57,29 @@
             <x-nav-item :href="route($link['route'])" :active="request()->routeIs($link['route'])" mobile>{{ $link['label'] }}</x-nav-item>
         @endforeach
 
-        <x-nav-dropdown label="Management" :active="$isManagementActive" mobile>
-            @foreach ($managementLinks as $managementLink)
-                <x-nav-item :href="$managementLink['href']" :active="$managementLink['active']" mobile>{{ $managementLink['label'] }}</x-nav-item>
-            @endforeach
-        </x-nav-dropdown>
+        @if ($managementLinks->isNotEmpty())
+            <x-nav-dropdown label="Management" :active="$isManagementActive" mobile>
+                @foreach ($managementLinks as $managementLink)
+                    <x-nav-item :href="$managementLink['href']" :active="$managementLink['active']" mobile>{{ $managementLink['label'] }}</x-nav-item>
+                @endforeach
+            </x-nav-dropdown>
+        @endif
+
+        @auth
+            <x-profile-dropdown :user="auth()->user()" mobile />
+        @endauth
 
         <li class="mt-2 px-3">
-            <a href="#" class="flex min-h-11 items-center justify-center rounded-md border border-foreground-dark text-xs font-semibold uppercase tracking-wide text-foreground-dark hover:bg-foreground-dark hover:text-background-light">
-                Login
-            </a>
+            @auth
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="{{ $mobileAuthButtonClasses }} w-full">Logout</button>
+                </form>
+            @else
+                <a href="{{ route('login') }}" @if (request()->routeIs('login')) aria-current="page" @endif class="{{ $mobileAuthButtonClasses }}">
+                    Login
+                </a>
+            @endauth
         </li>
     </x-slot:mobile-slot>
 </x-navbar>

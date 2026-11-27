@@ -154,6 +154,15 @@ function initialiseInventory(inventory) {
                 },
                 body: JSON.stringify(data),
             });
+
+            // The session has expired or the user lost access: reloading sends them to the login screen
+            // (and back here afterwards) or shows that they are not allowed on this page.
+            if (response.status === 401 || response.status === 403) {
+                window.location.reload();
+
+                return false;
+            }
+
             const result = await response.json();
 
             if (!response.ok) {
