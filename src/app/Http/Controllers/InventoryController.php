@@ -165,7 +165,7 @@ class InventoryController extends Controller
         int $page = 1,
     ): JsonResponse|RedirectResponse {
         if (! $request->expectsJson()) {
-            return redirect()->route('inventory', ['page' => $page]);
+            return redirect()->route('inventory', ['page' => $page])->with('status', $message);
         }
 
         $productBox->load('product');

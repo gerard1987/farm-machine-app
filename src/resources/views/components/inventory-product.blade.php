@@ -58,11 +58,15 @@
                     <option value="{{ $productBox->id }}">Vak {{ $productBox->order }}</option>
                 @endforeach
             </select>
-            @if ($productBoxes->isNotEmpty())
-                <noscript>
-                    <button type="submit" class="w-full rounded-md border border-foreground-dark px-2 py-1 text-xs text-foreground-dark">In vak leggen</button>
-                </noscript>
-            @endif
+            <noscript>
+                <button
+                    type="submit"
+                    class="w-full rounded-md border border-foreground-dark px-2 py-1 text-xs text-foreground-dark transition hover:bg-foreground-dark hover:text-background-light disabled:cursor-not-allowed disabled:border-accent disabled:text-text/40 disabled:hover:bg-transparent"
+                    @disabled($productBoxes->isEmpty())
+                >
+                    In vak plaatsen
+                </button>
+            </noscript>
         </form>
     @endif
 </article>

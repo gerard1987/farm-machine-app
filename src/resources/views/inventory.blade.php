@@ -15,7 +15,21 @@
             <section class="flex flex-col lg:w-1/2" aria-labelledby="farm-machine-heading">
                 <h2 id="farm-machine-heading" class="text-2xl text-foreground-dark">Boerderijautomaat</h2>
 
-                <p data-inventory-message role="status" class="mt-4 hidden rounded-md bg-background-light px-3 py-2 text-sm"></p>
+                @php
+                    $inventoryError = $errors->first('product_box_id') ?: $errors->first('stock_id') ?: $errors->first('product_type_id');
+                    $inventoryMessage = $inventoryError ?: session('status');
+                @endphp
+
+                <p
+                    data-inventory-message
+                    role="status"
+                    @class([
+                        'mt-4 rounded-md bg-background-light px-3 py-2 text-sm',
+                        'hidden' => ! $inventoryMessage,
+                        'text-red-700' => $inventoryError,
+                        'text-foreground-dark' => $inventoryMessage && ! $inventoryError,
+                    ])
+                >{{ $inventoryMessage }}</p>
 
                 <div
                     class="flex flex-1 flex-col in-aria-busy:cursor-not-allowed"
