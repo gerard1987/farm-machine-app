@@ -7,7 +7,7 @@
         :boxes="$boxes"
         :boxes-per-row="$boxesPerRow"
         :selected-product-box-id="$selectedProductBoxId"
-        :title="$title"
+        :instructions="$instructions"
         :box-config="$boxConfig"
     />
 

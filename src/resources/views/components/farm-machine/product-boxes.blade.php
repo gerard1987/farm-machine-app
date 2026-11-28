@@ -1,7 +1,9 @@
 <section {{ $attributes->class('rounded-md border border-accent bg-background-light p-6') }}>
-    <h2 class="text-2xl text-foreground-dark">{{ $title }}</h2>
+    @if ($instructions)
+        <p class="text-sm text-text/80">{{ $instructions }}</p>
+    @endif
 
-    <div class="mt-6 grid gap-4 {{ $gridClasses() }}">
+    <div @class(['grid gap-4', $gridClasses(), 'mt-4' => $instructions])>
         @foreach ($boxes as $box)
             <x-farm-machine.product-box
                 :number="$box->order"
