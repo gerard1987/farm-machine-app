@@ -33,7 +33,7 @@ class FarmMachineController extends Controller
      */
     public function show(Request $request): View
     {
-        $boxes = $this->farmMachine()->productBoxes()->with('product')->orderBy('order')->get();
+        $boxes = $this->productBoxes();
         $selectedBox = $boxes->firstWhere('id', $request->integer('product_box_id'));
 
         return view('farm-machine', [
@@ -52,6 +52,7 @@ class FarmMachineController extends Controller
         $selectedBox = $this->findProductBox($request->integer('product_box_id'));
 
         return view('farm-machine.payment-panel', [
+            'boxes' => $this->productBoxes(),
             'selectedBox' => $selectedBox,
             'paymentStatus' => $this->paymentStatus($request, $selectedBox),
         ]);
@@ -122,6 +123,7 @@ class FarmMachineController extends Controller
         return response()->json([
             'productBoxId' => $productBox->id,
             'paymentPanel' => view('farm-machine.payment-panel', [
+                'boxes' => $this->productBoxes(),
                 'selectedBox' => $productBox,
                 'paymentStatus' => $this->paymentStatus($request, $productBox),
             ])->render(),
@@ -146,6 +148,16 @@ class FarmMachineController extends Controller
     private function farmMachine(): FarmMachine
     {
         return FarmMachine::firstOrFail();
+    }
+
+    /**
+     * Get the product boxes of the farm machine with their product loaded, in machine order.
+     *
+     * @return Collection<int, ProductBox>
+     */
+    private function productBoxes(): Collection
+    {
+        return $this->farmMachine()->productBoxes()->with('product')->orderBy('order')->get();
     }
 
     /**

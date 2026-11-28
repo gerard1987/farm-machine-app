@@ -1,5 +1,6 @@
 @php
     $buttonClasses = 'rounded-md border px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:border-accent disabled:bg-background-light disabled:text-text/40';
+    $filledBoxes = $filledBoxes();
 @endphp
 
 <form
@@ -11,13 +12,25 @@
 
     <h2 class="text-2xl text-foreground-dark">{{ $settings['title'] }}</h2>
 
-    <input type="hidden" name="product_box_id" value="{{ $selectedBox?->id }}">
-
     <div class="flex flex-col gap-1">
-        <span class="text-xs">Geselecteerd product vak nummer {{ $selectedBox?->order }}</span>
-        <output class="rounded-md border border-text px-3 py-2 text-center text-xs">
-            {{ $selectedProductDescription() }}
-        </output>
+        <label for="payment-panel-product-box" class="text-xs">Kies een product vak</label>
+        <select
+            id="payment-panel-product-box"
+            name="product_box_id"
+            class="rounded-md border border-text bg-background-light px-3 py-2 text-xs"
+            @disabled($filledBoxes->isEmpty())
+            required
+        >
+            <option value="" disabled @selected(! $filledBoxes->contains('id', $selectedBox?->id))>
+                {{ $filledBoxes->isEmpty() ? 'Geen gevulde vakken' : 'Kies een vak' }}
+            </option>
+
+            @foreach ($filledBoxes as $box)
+                <option value="{{ $box->id }}" @selected($box->id === $selectedBox?->id)>
+                    {{ $boxOptionLabel($box) }}
+                </option>
+            @endforeach
+        </select>
     </div>
 
     <div class="flex flex-col gap-1">

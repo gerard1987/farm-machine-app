@@ -10,7 +10,7 @@
             :payment-panel-url="route('farm-machine.payment-panel')"
         >
             <x-slot:payment-panel>
-                <x-farm-machine.payment-panel :selected-box="$selectedBox" :payment-status="$paymentStatus" />
+                <x-farm-machine.payment-panel :boxes="$boxes" :selected-box="$selectedBox" :payment-status="$paymentStatus" />
             </x-slot:payment-panel>
 
             <x-slot:shopping-cart>
