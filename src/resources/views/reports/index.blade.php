@@ -1,7 +1,7 @@
 <x-layouts.app title="Rapporten">
     <div class="mx-auto max-w-7xl px-6 py-12">
-        <h1 class="text-3xl text-foreground-dark">Rapporten</h1>
-        <p class="mt-2 text-sm text-text/60">Kies een rapport. In elk rapport kun je op een kolomkop klikken om te sorteren en met het zoekveld rijen filteren.</p>
+        <h1 class="text-3xl text-foreground-dark">Rapportages</h1>
+        <p class="mt-2 text-sm text-text/60">Kies een rapportage. In elk rapportage kun je op een kolomkop klikken om te sorteren en met het zoekveld rijen filteren.</p>
 
         <ul class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             @foreach ($reports as $report)
