@@ -7,6 +7,7 @@ use App\Models\FarmMachine;
 use App\Models\Product;
 use App\Models\ProductBox;
 use App\Models\Stock;
+use App\Models\Transaction;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -18,11 +19,6 @@ use Illuminate\Validation\ValidationException;
 
 class FarmMachineController extends Controller
 {
-    /**
-     * Session key holding the payment status per product box id.
-     */
-    private const PAYMENTS_SESSION_KEY = 'farm_machine.payments';
-
     /**
      * Session key holding the ids of the stock items in the shopping cart.
      */
@@ -61,7 +57,9 @@ class FarmMachineController extends Controller
     /**
      * Pay for the product in the selected box.
      *
-     * The payment is simulated: it is received immediately and remembered in the session.
+     * The payment is simulated: it is received immediately and stored as a transaction of the current session.
+     * Only one session can pay for a stock item; the stock item is locked while paying, so two simultaneous
+     * payments can not both be received.
      */
     public function pay(Request $request): JsonResponse|RedirectResponse
     {
@@ -71,7 +69,29 @@ class FarmMachineController extends Controller
             throw ValidationException::withMessages(['product_box_id' => 'Het product in dit vak is al betaald.']);
         }
 
-        $request->session()->put($this->paymentSessionKey($productBox), PaymentStatus::Received->value);
+        $sessionId = $request->session()->getId();
+
+        $isPaidByOtherSession = DB::transaction(function () use ($productBox, $sessionId): bool {
+            Stock::whereKey($productBox->stock_id)->lockForUpdate()->first();
+
+            $isPaidByOtherSession = Transaction::where('stock_id', $productBox->stock_id)
+                ->where('session_id', '!=', $sessionId)
+                ->where('payment_status', PaymentStatus::Received)
+                ->exists();
+
+            if (! $isPaidByOtherSession) {
+                Transaction::updateOrCreate(
+                    ['stock_id' => $productBox->stock_id, 'session_id' => $sessionId],
+                    ['payment_status' => PaymentStatus::Received],
+                );
+            }
+
+            return $isPaidByOtherSession;
+        });
+
+        if ($isPaidByOtherSession) {
+            throw ValidationException::withMessages(['product_box_id' => 'Het product in dit vak is al door een andere klant betaald.']);
+        }
 
         return $this->checkoutResponse($request, $productBox);
     }
@@ -105,7 +125,6 @@ class FarmMachineController extends Controller
             throw ValidationException::withMessages(['product_box_id' => 'Het product is al uit dit vak genomen.']);
         }
 
-        $request->session()->forget($this->paymentSessionKey($productBox));
         $request->session()->push(self::SHOPPING_CART_SESSION_KEY, $stock->id);
 
         return $this->checkoutResponse($request, $productBox->refresh()->load('product'));
@@ -187,24 +206,21 @@ class FarmMachineController extends Controller
     }
 
     /**
-     * Get the payment status of a box for the current client.
+     * Get the payment status of the stock item in a box for the current client.
+     *
+     * Without a transaction of the current session for that stock item, the payment is still open.
      */
     private function paymentStatus(Request $request, ?ProductBox $productBox): PaymentStatus
     {
-        if ($productBox === null) {
+        if ($productBox?->stock_id === null) {
             return PaymentStatus::Open;
         }
 
-        return PaymentStatus::tryFrom((string) $request->session()->get($this->paymentSessionKey($productBox)))
+        return Transaction::where('stock_id', $productBox->stock_id)
+            ->where('session_id', $request->session()->getId())
+            ->first()
+            ?->payment_status
             ?? PaymentStatus::Open;
-    }
-
-    /**
-     * Get the session key for the payment status of a box.
-     */
-    private function paymentSessionKey(ProductBox $productBox): string
-    {
-        return self::PAYMENTS_SESSION_KEY.'.'.$productBox->id;
     }
 
     /**
